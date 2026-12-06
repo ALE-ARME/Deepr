@@ -290,6 +290,7 @@ fun HomeScreen(
             isReordering ||
                 profileToManage != null ||
                 !showProfilesGrid ||
+                showArchivedProfilesGrid ||
                 selectedTag.isNotEmpty() ||
                 searchBarState.currentValue == SearchBarValue.Expanded,
     ) {
@@ -305,7 +306,10 @@ fun HomeScreen(
         } else if (selectedTag.isNotEmpty()) {
             viewModel.setTagFilter(null)
         } else if (!showProfilesGrid) {
+            viewModel.setShowArchivedProfilesGrid(currentProfile?.isArchived == 1L)
             viewModel.setShowProfilesGrid(true)
+        } else if (showArchivedProfilesGrid) {
+            viewModel.setShowArchivedProfilesGrid(false)
         }
     }
 

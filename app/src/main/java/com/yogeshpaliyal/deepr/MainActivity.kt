@@ -310,6 +310,18 @@ fun Dashboard(
                             TOP_LEVEL_ROUTES.forEach { topLevelRoute ->
                                 val isSelected = topLevelRoute.isSameTabAs(backStack.topLevelKey)
                                 val isProfilesTab = topLevelRoute is Dashboard2
+                                val onProfilesTabClick = {
+                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                    if (!isPrivateMode) {
+                                        if (!showProfilesGrid) {
+                                            viewModel.setShowArchivedProfilesGrid(currentProfile?.isArchived == 1L)
+                                            viewModel.setShowProfilesGrid(true)
+                                        } else if (isSelected && showArchivedProfilesGrid) {
+                                            viewModel.setShowArchivedProfilesGrid(false)
+                                        }
+                                    }
+                                    backStack.addTopLevel(topLevelRoute)
+                                }
                                 NavigationBarItem(
                                     selected = isSelected,
                                     onClick = {
@@ -317,11 +329,7 @@ fun Dashboard(
                                             hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
                                             backStack.addTopLevel(topLevelRoute)
                                         } else {
-                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
-                                            if (!isPrivateMode && !showProfilesGrid) {
-                                                viewModel.setShowProfilesGrid(true)
-                                            }
-                                            backStack.addTopLevel(topLevelRoute)
+                                            onProfilesTabClick()
                                         }
                                     },
                                     label = {
@@ -334,22 +342,11 @@ fun Dashboard(
                                                 Modifier.combinedClickable(
                                                     interactionSource = remember { MutableInteractionSource() },
                                                     indication = null,
-                                                    onClick = {
-                                                        hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
-                                                        if (!isPrivateMode && !showProfilesGrid) {
-                                                            viewModel.setShowProfilesGrid(true)
-                                                        }
-                                                        backStack.addTopLevel(topLevelRoute)
-                                                    },
+                                                    onClick = onProfilesTabClick,
                                                     onLongClick = {
                                                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                                                         if (isPrivateMode) {
                                                             viewModel.setPrivateMode(false)
-                                                        } else if (!showProfilesGrid && currentProfile?.isArchived == 1L) {
-                                                            viewModel.setShowArchivedProfilesGrid(true)
-                                                            viewModel.setShowProfilesGrid(true)
-                                                        } else if (showProfilesGrid && showArchivedProfilesGrid) {
-                                                            viewModel.setShowArchivedProfilesGrid(false)
                                                         } else {
                                                             val mainActivity = context as? MainActivity
                                                             mainActivity?.showBiometricPrompt(
