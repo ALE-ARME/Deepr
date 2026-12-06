@@ -62,6 +62,33 @@ class DeeprApplication : Application() {
                                         super.onOpen(db)
                                         db.setForeignKeyConstraintsEnabled(true)
                                     }
+
+                                    override fun onDowngrade(
+                                        db: androidx.sqlite.db.SupportSQLiteDatabase,
+                                        oldVersion: Int,
+                                        newVersion: Int,
+                                    ) {
+                                        if (oldVersion == 17 && newVersion == 16) {
+                                            val cursor = db.query("PRAGMA table_info(Profile)")
+                                            var hasIsArchived = false
+                                            cursor.use {
+                                                val nameIdx = it.getColumnIndex("name")
+                                                while (it.moveToNext()) {
+                                                    if (nameIdx >= 0 && it.getString(nameIdx) == "isArchived") {
+                                                        hasIsArchived = true
+                                                        break
+                                                    }
+                                                }
+                                            }
+                                            if (!hasIsArchived) {
+                                                db.execSQL(
+                                                    "ALTER TABLE Profile ADD COLUMN isArchived INTEGER NOT NULL DEFAULT 0",
+                                                )
+                                            }
+                                        } else {
+                                            super.onDowngrade(db, oldVersion, newVersion)
+                                        }
+                                    }
                                 },
                         ),
                     ) {
