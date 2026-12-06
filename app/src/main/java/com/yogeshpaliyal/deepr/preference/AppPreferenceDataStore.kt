@@ -49,8 +49,6 @@ class AppPreferenceDataStore(
 
         // Legacy keys for migration
         private val LEGACY_SHOW_OPEN_COUNTER = booleanPreferencesKey("show_open_counter")
-        private val GOOGLE_DRIVE_AUTO_BACKUP_ENABLED =
-            booleanPreferencesKey("google_drive_auto_backup_enabled")
         private val CLIPBOARD_LINK_DETECTION_ENABLED =
             booleanPreferencesKey("clipboard_link_detection_enabled")
         private val HIDE_LINK_URL = booleanPreferencesKey("hide_link_url")
@@ -187,11 +185,6 @@ class AppPreferenceDataStore(
     val getSilentSaveProfileId: Flow<Long> =
         context.appDataStore.data.map { preferences ->
             preferences[SILENT_SAVE_PROFILE_ID] ?: getSelectedProfileId.firstOrNull() ?: 1L // Default to profile ID 1
-        }
-
-    val getGoogleDriveAutoBackupEnabled: Flow<Boolean> =
-        context.appDataStore.data.map { preferences ->
-            preferences[GOOGLE_DRIVE_AUTO_BACKUP_ENABLED] ?: false // Default to disabled
         }
 
     val getClipboardLinkDetectionEnabled: Flow<Boolean> =
@@ -408,12 +401,6 @@ class AppPreferenceDataStore(
     suspend fun setSilentSaveProfileId(profileId: Long) {
         context.appDataStore.edit { prefs ->
             prefs[SILENT_SAVE_PROFILE_ID] = profileId
-        }
-    }
-
-    suspend fun setGoogleDriveAutoBackupEnabled(enabled: Boolean) {
-        context.appDataStore.edit { prefs ->
-            prefs[GOOGLE_DRIVE_AUTO_BACKUP_ENABLED] = enabled
         }
     }
 

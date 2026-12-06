@@ -18,8 +18,8 @@ android {
         applicationId = "com.yogeshpaliyal.deepr"
         minSdk = 24
         targetSdk = 36
-        versionCode = 43
-        versionName = "1.2.1"
+        versionCode = 44
+        versionName = "1.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         testInstrumentationRunnerArguments +=
@@ -178,9 +178,6 @@ dependencies {
     "proImplementation"(libs.firebase.analytics)
     "proImplementation"(libs.firebase.crashlytics.ndk)
     "proImplementation"(libs.play.review)
-    "proImplementation"("com.google.android.gms:play-services-auth:21.5.0")
-    "proImplementation"("com.google.api-client:google-api-client-android:2.8.1")
-    "proImplementation"("com.google.apis:google-api-services-drive:v3-rev20230815-2.0.0")
 
     "freeImplementation"(platform(libs.firebase.bom))
     "freeImplementation"(libs.firebase.analytics)

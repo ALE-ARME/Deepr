@@ -175,8 +175,6 @@ fun SettingsScreen(
                     },
                 )
 
-                DriveSettingsItem()
-
                 CalDavSettingsItem()
 
                 SettingsItem(
