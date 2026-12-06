@@ -51,7 +51,7 @@ import com.yogeshpaliyal.deepr.R
 import com.yogeshpaliyal.deepr.viewmodel.AccountViewModel
 import compose.icons.TablerIcons
 import compose.icons.tablericons.Archive
-import compose.icons.tablericons.ArchiveOff
+import compose.icons.tablericons.ArrowBackUp
 import compose.icons.tablericons.ChevronDown
 import compose.icons.tablericons.ChevronUp
 import compose.icons.tablericons.Trash
@@ -359,7 +359,7 @@ fun RenameDeleteProfileDialog(
                             },
                         ) {
                             Icon(
-                                imageVector = if (isArchived) TablerIcons.ArchiveOff else TablerIcons.Archive,
+                                imageVector = if (isArchived) TablerIcons.ArrowBackUp else TablerIcons.Archive,
                                 contentDescription =
                                     stringResource(
                                         if (isArchived) R.string.unarchive_profile else R.string.archive_profile,
