@@ -50,6 +50,8 @@ import com.yogeshpaliyal.deepr.Profile
 import com.yogeshpaliyal.deepr.R
 import com.yogeshpaliyal.deepr.viewmodel.AccountViewModel
 import compose.icons.TablerIcons
+import compose.icons.tablericons.Archive
+import compose.icons.tablericons.ArchiveOff
 import compose.icons.tablericons.ChevronDown
 import compose.icons.tablericons.ChevronUp
 import compose.icons.tablericons.Trash
@@ -67,6 +69,7 @@ fun ProfilesGrid(
     onMoveUp: (Profile) -> Unit,
     onMoveDown: (Profile) -> Unit,
     modifier: Modifier = Modifier,
+    onArchiveClick: (() -> Unit)? = null,
 ) {
     Box(modifier = modifier) {
         LazyVerticalGrid(
@@ -189,6 +192,52 @@ fun ProfilesGrid(
                     }
                 }
             }
+
+            if (onArchiveClick != null) {
+                item(key = "archive_profiles_card") {
+                    ElevatedCard(
+                        onClick = onArchiveClick,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors =
+                            CardDefaults.elevatedCardColors(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                            ),
+                    ) {
+                        Column(
+                            modifier =
+                                Modifier
+                                    .padding(16.dp)
+                                    .fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Icon(
+                                    imageVector = TablerIcons.Archive,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier =
+                                        Modifier
+                                            .padding(12.dp)
+                                            .size(32.dp),
+                                )
+                            }
+                            Text(
+                                text = stringResource(R.string.archive),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -280,7 +329,46 @@ fun RenameDeleteProfileDialog(
     if (!showDeleteConfirmation) {
         AlertDialog(
             onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.edit_profile)) },
+            title = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.edit_profile))
+                    val isArchived = profile.isArchived == 1L
+                    if (isArchived || allProfiles.size > 1) {
+                        IconButton(
+                            onClick = {
+                                coroutineScope.launch {
+                                    viewModel.setProfileArchived(profile.id, !isArchived)
+                                    onDismiss()
+                                    Toast
+                                        .makeText(
+                                            context,
+                                            context.getString(
+                                                if (isArchived) {
+                                                    R.string.profile_unarchived_successfully
+                                                } else {
+                                                    R.string.profile_archived_successfully
+                                                },
+                                            ),
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
+                                }
+                            },
+                        ) {
+                            Icon(
+                                imageVector = if (isArchived) TablerIcons.ArchiveOff else TablerIcons.Archive,
+                                contentDescription =
+                                    stringResource(
+                                        if (isArchived) R.string.unarchive_profile else R.string.archive_profile,
+                                    ),
+                            )
+                        }
+                    }
+                }
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(

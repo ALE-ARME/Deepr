@@ -182,6 +182,12 @@
     <string name="select_profile">Seleziona profilo</string>
     <string name="create_profile">Crea Profilo</string>
     <string name="edit_profile">Modifica Profilo</string>
+    <string name="archive">Archivio</string>
+    <string name="archived_profiles">Profili Archiviati</string>
+    <string name="archive_profile">Archivia profilo</string>
+    <string name="unarchive_profile">Rimuovi dall\'archivio</string>
+    <string name="profile_archived_successfully">Profilo archiviato</string>
+    <string name="profile_unarchived_successfully">Profilo rimosso dall\'archivio</string>
     <string name="delete_profile">Elimina Profilo</string>
     <string name="profile_name">Nome profilo</string>
     <string name="profile_created_successfully">Profilo creato con successo</string>

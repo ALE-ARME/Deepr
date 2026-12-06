@@ -6,6 +6,7 @@ themeMode TEXT NOT NULL DEFAULT 'system',
 colorTheme TEXT NOT NULL DEFAULT 'dynamic',
 priority INTEGER NOT NULL DEFAULT 0,
 isPrivate INTEGER NOT NULL DEFAULT 0,
+isArchived INTEGER NOT NULL DEFAULT 0,
 UNIQUE(name, isPrivate)
 );
 
@@ -369,6 +370,9 @@ SELECT * FROM Profile WHERE name = ? AND isPrivate = ?;
 
 updateProfile:
 UPDATE Profile SET name = ?, themeMode = ?, colorTheme = ? WHERE id = ?;
+
+updateProfileArchived:
+UPDATE Profile SET isArchived = ? WHERE id = ?;
 
 updateProfilePriority:
 UPDATE Profile SET priority = ? WHERE id = ?;

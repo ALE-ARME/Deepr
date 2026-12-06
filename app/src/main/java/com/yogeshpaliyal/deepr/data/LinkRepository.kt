@@ -41,6 +41,11 @@ interface LinkRepository {
         id: Long,
     )
 
+    suspend fun updateProfileArchived(
+        isArchived: Long,
+        id: Long,
+    )
+
     /**
      * Updates the priority of a given profile.
      * @param id The profile ID

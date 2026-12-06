@@ -67,6 +67,16 @@ class LinkRepositoryImpl(
         scheduleAutoBackup()
     }
 
+    override suspend fun updateProfileArchived(
+        isArchived: Long,
+        id: Long,
+    ) {
+        withContext(Dispatchers.IO) {
+            deeprQueries.updateProfileArchived(isArchived, id)
+        }
+        scheduleAutoBackup()
+    }
+
     override suspend fun updateProfilePriority(
         id: Long,
         priority: Long,

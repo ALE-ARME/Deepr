@@ -236,6 +236,8 @@ fun HomeScreen(
 
     val currentProfile by viewModel.currentProfile.collectAsStateWithLifecycle()
     val showProfilesGrid by viewModel.showProfilesGrid.collectAsStateWithLifecycle()
+    val showArchivedProfilesGrid by viewModel.showArchivedProfilesGrid.collectAsStateWithLifecycle()
+    val archivedProfiles by viewModel.archivedProfiles.collectAsStateWithLifecycle()
     val allProfiles by viewModel.allProfiles.collectAsStateWithLifecycle()
     val isPrivateMode by viewModel.isPrivateMode.collectAsStateWithLifecycle()
 
@@ -516,6 +518,7 @@ fun HomeScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             if (showProfilesGrid && !isPrivateMode) {
+                val displayedProfiles = if (showArchivedProfilesGrid) archivedProfiles else allProfiles
                 TopAppBar(
                     title = {
                         Row(
@@ -523,15 +526,18 @@ fun HomeScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Text(
-                                text = stringResource(R.string.profiles),
+                                text =
+                                    stringResource(
+                                        if (showArchivedProfilesGrid) R.string.archived_profiles else R.string.profiles,
+                                    ),
                             )
-                            if (allProfiles.isNotEmpty()) {
+                            if (displayedProfiles.isNotEmpty()) {
                                 Surface(
                                     color = MaterialTheme.colorScheme.primaryContainer,
                                     shape = RoundedCornerShape(12.dp),
                                 ) {
                                     Text(
-                                        text = "${allProfiles.size}",
+                                        text = "${displayedProfiles.size}",
                                         style = MaterialTheme.typography.labelLarge,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                                         modifier =
@@ -545,7 +551,7 @@ fun HomeScreen(
                         }
                     },
                     actions = {
-                        if (allProfiles.isNotEmpty()) {
+                        if ((if (showArchivedProfilesGrid) archivedProfiles else allProfiles).isNotEmpty()) {
                             IconButton(
                                 onClick = {
                                     isReordering = !isReordering
@@ -710,8 +716,9 @@ fun HomeScreen(
         ) {
             val layoutDirection = LocalLayoutDirection.current
             if (showProfilesGrid && !isPrivateMode) {
+                val displayedProfiles = if (showArchivedProfilesGrid) archivedProfiles else allProfiles
                 ProfilesGrid(
-                    profiles = allProfiles,
+                    profiles = displayedProfiles,
                     isReordering = isReordering,
                     currentProfileId =
                         viewModel.currentProfile
@@ -743,6 +750,12 @@ fun HomeScreen(
                         viewModel.moveProfileDown(it.id)
                     },
                     modifier = Modifier.fillMaxSize(),
+                    onArchiveClick =
+                        if (!showArchivedProfilesGrid && !isReordering) {
+                            { viewModel.setShowArchivedProfilesGrid(true) }
+                        } else {
+                            null
+                        },
                 )
             } else {
                 Content(

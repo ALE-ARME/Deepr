@@ -320,6 +320,12 @@
     <string name="select_profile">Select profile</string>
     <string name="create_profile">Create Profile</string>
     <string name="edit_profile">Edit Profile</string>
+    <string name="archive">Archive</string>
+    <string name="archived_profiles">Archived Profiles</string>
+    <string name="archive_profile">Archive profile</string>
+    <string name="unarchive_profile">Unarchive profile</string>
+    <string name="profile_archived_successfully">Profile archived</string>
+    <string name="profile_unarchived_successfully">Profile removed from archive</string>
     <string name="delete_profile">Delete Profile</string>
     <string name="profile_name">Profile name</string>
     <string name="profile_created_successfully">Profile created successfully</string>

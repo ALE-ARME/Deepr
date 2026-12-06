@@ -97,6 +97,13 @@ class AccountViewModel(
         _showProfilesGrid.value = show
     }
 
+    private val _showArchivedProfilesGrid = MutableStateFlow(false)
+    val showArchivedProfilesGrid: StateFlow<Boolean> = _showArchivedProfilesGrid.asStateFlow()
+
+    fun setShowArchivedProfilesGrid(show: Boolean) {
+        _showArchivedProfilesGrid.value = show
+    }
+
     private val _isPrivateMode = MutableStateFlow(false)
     val isPrivateMode: StateFlow<Boolean> = _isPrivateMode.asStateFlow()
     val isGlobalSearchEnabled: StateFlow<Boolean> = globalSearchEnabled.asStateFlow()
@@ -104,6 +111,7 @@ class AccountViewModel(
     fun setPrivateMode(enabled: Boolean) {
         _isPrivateMode.value = enabled
         _showProfilesGrid.value = !enabled
+        _showArchivedProfilesGrid.value = false
         viewModelScope.launch(Dispatchers.IO) {
             val profilesList = rawProfiles.value
             if (enabled) {
@@ -125,7 +133,7 @@ class AccountViewModel(
                 }
             } else {
                 // Exiting private mode
-                val firstPublicProfile = profilesList.firstOrNull { it.isPrivate == 0L }
+                val firstPublicProfile = profilesList.firstOrNull { it.isPrivate == 0L && it.isArchived == 0L }
                 if (firstPublicProfile != null) {
                     setSelectedProfile(firstPublicProfile.id)
                 } else {
@@ -147,13 +155,20 @@ class AccountViewModel(
     val allProfiles: StateFlow<List<com.yogeshpaliyal.deepr.Profile>> =
         combine(rawProfiles, isPrivateMode) { profiles, privateMode ->
             val targetPrivateVal = if (privateMode) 1L else 0L
-            profiles.filter { it.isPrivate == targetPrivateVal }
+            profiles.filter { it.isPrivate == targetPrivateVal && it.isArchived == 0L }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), listOf())
+
+    val archivedProfiles: StateFlow<List<com.yogeshpaliyal.deepr.Profile>> =
+        rawProfiles
+            .map { profiles ->
+                profiles.filter { it.isPrivate == 0L && it.isArchived == 1L }
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), listOf())
 
     private val selectedProfileId: Flow<Long> = preferenceDataStore.getSelectedProfileId
     val currentProfile: StateFlow<com.yogeshpaliyal.deepr.Profile?> =
-        combine(allProfiles, selectedProfileId) { profiles, profileId ->
-            profiles.firstOrNull { it.id == profileId }
+        combine(rawProfiles, isPrivateMode, selectedProfileId) { profiles, privateMode, profileId ->
+            val targetPrivateVal = if (privateMode) 1L else 0L
+            profiles.firstOrNull { it.id == profileId && it.isPrivate == targetPrivateVal }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     // Get current profile's theme mode
@@ -1157,6 +1172,21 @@ class AccountViewModel(
     ) {
         withContext(Dispatchers.IO) {
             linkRepository.updateProfile(name, themeMode, colorTheme, id)
+        }
+    }
+
+    suspend fun setProfileArchived(
+        id: Long,
+        archived: Boolean,
+    ) {
+        withContext(Dispatchers.IO) {
+            linkRepository.updateProfileArchived(if (archived) 1L else 0L, id)
+            if (archived && currentProfile.value?.id == id) {
+                val fallback = allProfiles.value.firstOrNull { it.id != id }
+                if (fallback != null) {
+                    setSelectedProfile(fallback.id)
+                }
+            }
         }
     }
 

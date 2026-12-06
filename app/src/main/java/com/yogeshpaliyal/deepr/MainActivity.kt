@@ -293,6 +293,8 @@ fun Dashboard(
     val context = LocalContext.current
     val viewModel: AccountViewModel = koinActivityViewModel()
     val showProfilesGrid by viewModel.showProfilesGrid.collectAsStateWithLifecycle()
+    val showArchivedProfilesGrid by viewModel.showArchivedProfilesGrid.collectAsStateWithLifecycle()
+    val currentProfile by viewModel.currentProfile.collectAsStateWithLifecycle()
     CompositionLocalProvider(LocalSharedText provides Pair(sharedText, resetSharedText)) {
         CompositionLocalProvider(LocalNavigator provides backStack) {
             Scaffold(
@@ -343,6 +345,11 @@ fun Dashboard(
                                                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                                                         if (isPrivateMode) {
                                                             viewModel.setPrivateMode(false)
+                                                        } else if (!showProfilesGrid && currentProfile?.isArchived == 1L) {
+                                                            viewModel.setShowArchivedProfilesGrid(true)
+                                                            viewModel.setShowProfilesGrid(true)
+                                                        } else if (showProfilesGrid && showArchivedProfilesGrid) {
+                                                            viewModel.setShowArchivedProfilesGrid(false)
                                                         } else {
                                                             val mainActivity = context as? MainActivity
                                                             mainActivity?.showBiometricPrompt(
