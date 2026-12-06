@@ -21,6 +21,7 @@ class CsvWriterTest {
         colorTheme: String = "dynamic",
         priority: Long = 0L,
         isPrivate: Long = 0L,
+        isArchived: Long = 0L,
     ): Profile =
         Profile(
             id = id,
@@ -30,6 +31,7 @@ class CsvWriterTest {
             colorTheme = colorTheme,
             priority = priority,
             isPrivate = isPrivate,
+            isArchived = isArchived,
         )
 
     private fun createTestLink(
@@ -86,6 +88,8 @@ class CsvWriterTest {
         assertEquals("SECTION", rows[3][0])
         assertEquals("LINKS", rows[3][1])
         assertEquals("https://example.com", rows[5][0])
+        assertEquals("IsArchived", rows[1][4])
+        assertEquals("0", rows[2][4])
     }
 
     @Test

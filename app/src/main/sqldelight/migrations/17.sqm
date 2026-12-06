@@ -1,0 +1,10 @@
+-- Migration 17: Add isArchived column to Profile table and CalDAV sync trigger
+ALTER TABLE Profile ADD COLUMN isArchived INTEGER NOT NULL DEFAULT 0;
+
+CREATE TRIGGER IF NOT EXISTS trg_profile_after_update_archived
+AFTER UPDATE OF isArchived ON Profile
+BEGIN
+UPDATE Deepr
+SET updatedAt = CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)
+WHERE profileId = new.id;
+END;

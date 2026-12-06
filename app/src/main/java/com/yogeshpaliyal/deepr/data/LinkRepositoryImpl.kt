@@ -9,12 +9,14 @@ import com.yogeshpaliyal.deepr.Profile
 import com.yogeshpaliyal.deepr.Tags
 import com.yogeshpaliyal.deepr.backup.AutoBackupWorker
 import com.yogeshpaliyal.deepr.backup.GoogleDriveAutoBackupWorker
+import com.yogeshpaliyal.deepr.caldav.CalDavSyncManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class LinkRepositoryImpl(
     private val context: Context,
     private val deeprQueries: DeeprQueries,
+    private val calDavSyncManager: CalDavSyncManager? = null,
 ) : LinkRepository {
     /**
      * Schedules auto backup after data modification.
@@ -22,6 +24,7 @@ class LinkRepositoryImpl(
     private fun scheduleAutoBackup() {
         GoogleDriveAutoBackupWorker.scheduleBackup(context)
         AutoBackupWorker.scheduleBackup(context)
+        calDavSyncManager?.onLocalDataChanged()
     }
 
     // Profile operations

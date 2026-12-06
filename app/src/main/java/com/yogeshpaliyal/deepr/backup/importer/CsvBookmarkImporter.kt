@@ -57,16 +57,23 @@ class CsvBookmarkImporter(
                                         val priority = row[1].toLongOrNull() ?: 0L
                                         val themeMode = row.getOrNull(2) ?: "system"
                                         val colorTheme = row.getOrNull(3) ?: "dynamic"
+                                        val isArchived = row.getOrNull(4)?.toLongOrNull()
 
                                         val existing = deeprQueries.getProfileByName(profileName, 0L).executeAsOneOrNull()
                                         if (existing == null) {
                                             deeprQueries.insertProfileWithPriority(profileName, priority, 0L)
                                             val profileId = deeprQueries.lastInsertRowId().executeAsOne()
                                             deeprQueries.updateProfile(profileName, themeMode, colorTheme, profileId)
+                                            if (isArchived != null) {
+                                                deeprQueries.updateProfileArchived(isArchived, profileId)
+                                            }
                                         } else {
                                             // Update existing profile settings and priority
                                             deeprQueries.updateProfile(profileName, themeMode, colorTheme, existing.id)
                                             deeprQueries.updateProfilePriority(priority, existing.id)
+                                            if (isArchived != null) {
+                                                deeprQueries.updateProfileArchived(isArchived, existing.id)
+                                            }
                                         }
                                     }
                                 }

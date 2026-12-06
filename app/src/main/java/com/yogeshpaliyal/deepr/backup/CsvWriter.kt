@@ -23,6 +23,7 @@ class CsvWriter {
                         "Priority",
                         "ThemeMode",
                         "ColorTheme",
+                        "IsArchived",
                     ),
                 )
                 profiles.forEach { profile ->
@@ -32,6 +33,7 @@ class CsvWriter {
                             profile.priority.toString(),
                             profile.themeMode,
                             profile.colorTheme,
+                            profile.isArchived.toString(),
                         ),
                     )
                 }
