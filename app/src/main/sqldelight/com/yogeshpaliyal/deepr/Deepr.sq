@@ -172,8 +172,6 @@ SELECT
   Deepr.targetApp,
   DOL_Max.lastOpenedAt,
   GROUP_CONCAT(Tags.name, ', ') AS tagsNames,
-  Profile.name AS profileName,
-  Profile.isArchived AS profileIsArchived,
   GROUP_CONCAT(Tags.id, ', ') AS tagsIds
 FROM
   Deepr
