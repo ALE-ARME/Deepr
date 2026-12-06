@@ -305,4 +305,5 @@
     <string name="caldav_error_auth">Autenticazione fallita (verifica username e password)</string>
     <string name="caldav_error_no_collections">Nessuna collezione task VTODO trovata sul server</string>
     <string name="caldav_sync_success_summary">Sincronizzato (%1$d inviati, %2$d scaricati, %3$d eliminati)</string>
+    <string name="web_status_error">Errore</string>
 </resources>

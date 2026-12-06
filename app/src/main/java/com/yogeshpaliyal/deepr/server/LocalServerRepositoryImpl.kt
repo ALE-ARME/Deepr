@@ -391,6 +391,7 @@ open class LocalServerRepositoryImpl(
                                             "{{WEB_CREATE_PROFILE_BUTTON}}" to R.string.web_create_profile_button,
                                             "{{WEB_STATUS_CREATING}}" to R.string.web_status_creating,
                                             "{{WEB_STATUS_ADDED}}" to R.string.web_status_added,
+                                            "{{WEB_STATUS_ERROR}}" to R.string.web_status_error,
                                             "{{WEB_SUCCESS_LINK_ADDED}}" to R.string.web_success_link_added,
                                             "{{WEB_ERROR_ADD_LINK}}" to R.string.web_error_add_link,
                                             "{{WEB_ERROR_LOADING}}" to R.string.web_error_loading,
@@ -438,15 +439,20 @@ open class LocalServerRepositoryImpl(
 
                         get("/api/profiles") {
                             try {
+                                val archivedParam = call.request.queryParameters["archived"]?.toLongOrNull()
                                 val profiles = deeprQueries.getAllProfiles().executeAsList()
                                 val response =
-                                    profiles.filter { it.isPrivate == 0L }.map { profile ->
-                                        ProfileResponse(
-                                            id = profile.id,
-                                            name = profile.name,
-                                            createdAt = profile.createdAt,
-                                        )
-                                    }
+                                    profiles
+                                        .filter { it.isPrivate == 0L && (archivedParam == null || it.isArchived == archivedParam) }
+                                        .map { profile ->
+                                            ProfileResponse(
+                                                id = profile.id,
+                                                name = profile.name,
+                                                createdAt = profile.createdAt,
+                                                priority = profile.priority,
+                                                isArchived = profile.isArchived,
+                                            )
+                                        }
                                 call.respond(HttpStatusCode.OK, response)
                             } catch (e: Exception) {
                                 Log.e("LocalServer", "Error getting profiles", e)
@@ -460,14 +466,30 @@ open class LocalServerRepositoryImpl(
                         post("/api/profiles") {
                             try {
                                 val request = call.receive<AddProfileRequest>()
+                                val trimmedName = request.name.trim()
+                                if (trimmedName.isBlank()) {
+                                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("Profile name cannot be blank"))
+                                    return@post
+                                }
+                                val existing = deeprQueries.getProfileByName(trimmedName, 0L).executeAsOneOrNull()
+                                if (existing != null) {
+                                    call.respond(HttpStatusCode.Conflict, ErrorResponse("Profile already exists"))
+                                    return@post
+                                }
                                 deeprQueries.transaction {
                                     if (request.priority != null) {
                                         deeprQueries.shiftProfilePriorities(request.priority)
-                                        deeprQueries.insertProfileWithPriority(request.name, request.priority, 0L)
+                                        deeprQueries.insertProfileWithPriority(trimmedName, request.priority, 0L)
                                     } else {
-                                        deeprQueries.insertProfileAutoPriority(request.name, 0L)
+                                        deeprQueries.insertProfileAutoPriority(trimmedName, 0L)
+                                    }
+                                    if (request.isArchived == true) {
+                                        deeprQueries.getProfileByName(trimmedName, 0L).executeAsOneOrNull()?.let { created ->
+                                            deeprQueries.updateProfileArchived(1L, created.id)
+                                        }
                                     }
                                 }
+                                notifyCalDavChanged()
                                 call.respond(
                                     HttpStatusCode.Created,
                                     SuccessResponse("Profile created successfully"),
@@ -481,11 +503,99 @@ open class LocalServerRepositoryImpl(
                             }
                         }
 
+                        put("/api/profiles/{id}") {
+                            try {
+                                val id = call.parameters["id"]?.toLongOrNull()
+                                if (id == null) {
+                                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("Invalid profile ID"))
+                                    return@put
+                                }
+                                val existing = deeprQueries.getProfileById(id).executeAsOneOrNull()
+                                if (existing == null) {
+                                    call.respond(HttpStatusCode.NotFound, ErrorResponse("Profile not found"))
+                                    return@put
+                                }
+                                if (existing.isPrivate == 1L) {
+                                    call.respond(
+                                        HttpStatusCode.Forbidden,
+                                        ErrorResponse("Private profiles are not accessible from the web interface."),
+                                    )
+                                    return@put
+                                }
+
+                                val request = call.receive<UpdateProfileRequest>()
+                                val newName = request.name?.trim() ?: existing.name
+                                if (newName.isBlank()) {
+                                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("Profile name cannot be blank"))
+                                    return@put
+                                }
+                                val duplicate = deeprQueries.getProfileByName(newName, 0L).executeAsOneOrNull()
+                                if (duplicate != null && duplicate.id != id) {
+                                    call.respond(HttpStatusCode.Conflict, ErrorResponse("Profile name already exists"))
+                                    return@put
+                                }
+
+                                deeprQueries.transaction {
+                                    if (newName != existing.name) {
+                                        deeprQueries.updateProfile(newName, existing.themeMode, existing.colorTheme, id)
+                                    }
+                                    request.priority?.let { newPriority ->
+                                        deeprQueries.updateProfilePriority(newPriority, id)
+                                    }
+                                    request.isArchived?.let { archived ->
+                                        deeprQueries.updateProfileArchived(if (archived) 1L else 0L, id)
+                                    }
+                                }
+                                notifyCalDavChanged()
+                                val updated = deeprQueries.getProfileById(id).executeAsOne()
+                                call.respond(
+                                    HttpStatusCode.OK,
+                                    ProfileResponse(
+                                        id = updated.id,
+                                        name = updated.name,
+                                        createdAt = updated.createdAt,
+                                        priority = updated.priority,
+                                        isArchived = updated.isArchived,
+                                    ),
+                                )
+                            } catch (e: Exception) {
+                                Log.e("LocalServer", "Error updating profile", e)
+                                call.respond(
+                                    HttpStatusCode.InternalServerError,
+                                    ErrorResponse("Error updating profile: ${e.message}"),
+                                )
+                            }
+                        }
+
                         delete("/api/profiles/{id}") {
                             try {
                                 val id = call.parameters["id"]?.toLongOrNull()
                                 if (id == null) {
                                     call.respond(HttpStatusCode.BadRequest, ErrorResponse("Invalid profile ID"))
+                                    return@delete
+                                }
+                                val profile = deeprQueries.getProfileById(id).executeAsOneOrNull()
+                                if (profile == null) {
+                                    call.respond(HttpStatusCode.NotFound, ErrorResponse("Profile not found"))
+                                    return@delete
+                                }
+                                if (profile.isPrivate == 1L) {
+                                    call.respond(
+                                        HttpStatusCode.Forbidden,
+                                        ErrorResponse("Private profiles are not accessible from the web interface."),
+                                    )
+                                    return@delete
+                                }
+                                val nonPrivateCount =
+                                    deeprQueries
+                                        .getAllProfiles()
+                                        .executeAsList()
+                                        .count { it.isPrivate == 0L }
+                                if (nonPrivateCount <= 1) {
+                                    call.respond(
+                                        HttpStatusCode.BadRequest,
+                                        ErrorResponse("Cannot delete the last remaining profile."),
+                                    )
                                     return@delete
                                 }
                                 deeprQueries.transaction {
@@ -506,13 +616,26 @@ open class LocalServerRepositoryImpl(
 
                         get("/api/links") {
                             try {
+                                val globalParam = call.request.queryParameters["global"] == "1"
                                 val profileIdParam = call.request.queryParameters["profileId"]
+                                val allNonPrivateProfiles =
+                                    deeprQueries
+                                        .getAllProfiles()
+                                        .executeAsList()
+                                        .filter { it.isPrivate == 0L }
+                                val profileMap = allNonPrivateProfiles.associateBy { it.id }
+
+                                val isGlobal = globalParam || profileIdParam == "0"
                                 val profileId =
-                                    if (profileIdParam == null) {
-                                        1L
+                                    if (isGlobal) {
+                                        0L
+                                    } else if (profileIdParam == null) {
+                                        allNonPrivateProfiles.firstOrNull { it.isArchived == 0L }?.id
+                                            ?: allNonPrivateProfiles.firstOrNull()?.id
+                                            ?: 1L
                                     } else {
                                         val parsedId = profileIdParam.toLongOrNull()
-                                        if (parsedId == null || parsedId <= 0) {
+                                        if (parsedId == null || parsedId < 0) {
                                             call.respond(
                                                 HttpStatusCode.BadRequest,
                                                 ErrorResponse("Invalid profileId: $profileIdParam"),
@@ -522,19 +645,21 @@ open class LocalServerRepositoryImpl(
                                         parsedId
                                     }
 
-                                val profile = deeprQueries.getProfileById(profileId).executeAsOneOrNull()
-                                if (profile != null && profile.isPrivate == 1L) {
-                                    call.respond(
-                                        HttpStatusCode.Forbidden,
-                                        ErrorResponse("Private profiles are not accessible from the web interface."),
-                                    )
-                                    return@get
+                                if (!isGlobal) {
+                                    val profile = deeprQueries.getProfileById(profileId).executeAsOneOrNull()
+                                    if (profile != null && profile.isPrivate == 1L) {
+                                        call.respond(
+                                            HttpStatusCode.Forbidden,
+                                            ErrorResponse("Private profiles are not accessible from the web interface."),
+                                        )
+                                        return@get
+                                    }
                                 }
 
                                 val links =
                                     deeprQueries
                                         .getLinksAndTags(
-                                            0L,
+                                            if (isGlobal) 1L else 0L,
                                             profileId,
                                             "",
                                             "",
@@ -561,6 +686,8 @@ open class LocalServerRepositoryImpl(
                                             notes = link.notes,
                                             thumbnail = link.thumbnail,
                                             targetApp = link.targetApp,
+                                            profileId = link.profileId,
+                                            profileName = profileMap[link.profileId]?.name ?: "",
                                             tags =
                                                 link.tagsNames
                                                     ?.split(", ")
@@ -623,10 +750,11 @@ open class LocalServerRepositoryImpl(
                                     }
                                 }
 
+                                val resolvedLinkName = request.name.trim().ifBlank { request.link.trim() }
                                 deeprQueries.transaction {
                                     deeprQueries.insertDeepr(
                                         request.link,
-                                        request.name,
+                                        resolvedLinkName,
                                         0L,
                                         request.notes,
                                         "",
@@ -637,7 +765,10 @@ open class LocalServerRepositoryImpl(
                                     val newLinkId = deeprQueries.lastInsertRowId().executeAsOne()
                                     mergedTags.forEach { tagData ->
                                         val isTagGlobal = tagData.isTagGlobal()
-                                        val pIds = tagData.resolveProfileIds()
+                                        val pIds =
+                                            tagData.resolveProfileIds().filter { pId ->
+                                                deeprQueries.getProfileById(pId).executeAsOneOrNull()?.isPrivate == 0L
+                                            }
                                         deeprQueries.insertTag(tagData.name, isPrivate, if (isTagGlobal) 1L else 0L)
                                         val tag = deeprQueries.getTagByName(tagData.name, isPrivate).executeAsOne()
                                         if (!isTagGlobal) {
@@ -670,42 +801,24 @@ open class LocalServerRepositoryImpl(
                                     return@put
                                 }
                                 val request = call.receive<AddLinkRequest>()
-                                val existingLink =
-                                    deeprQueries
-                                        .getLinksAndTags(
-                                            0L,
-                                            request.profileId,
-                                            "",
-                                            "",
-                                            "",
-                                            "",
-                                            -1L,
-                                            -1L,
-                                            "",
-                                            "",
-                                            "DESC",
-                                            "createdAt",
-                                            "DESC",
-                                            "createdAt",
-                                        ).executeAsList()
-                                        .firstOrNull { it.id == id }
-
                                 val isPrivate = 0L
 
-                                // Verify that the link is accessible
+                                // Verify that the link exists and is accessible
                                 val targetLink = deeprQueries.getDeeprById(id).executeAsOneOrNull()
-                                if (targetLink != null) {
-                                    val linkProfile = deeprQueries.getProfileById(targetLink.profileId).executeAsOneOrNull()
-                                    if (linkProfile != null && linkProfile.isPrivate == 1L) {
-                                        call.respond(
-                                            HttpStatusCode.Forbidden,
-                                            ErrorResponse("Private profiles are not accessible from the web interface."),
-                                        )
-                                        return@put
-                                    }
+                                if (targetLink == null) {
+                                    call.respond(HttpStatusCode.NotFound, ErrorResponse("Link not found"))
+                                    return@put
+                                }
+                                val linkProfile = deeprQueries.getProfileById(targetLink.profileId).executeAsOneOrNull()
+                                if (linkProfile != null && linkProfile.isPrivate == 1L) {
+                                    call.respond(
+                                        HttpStatusCode.Forbidden,
+                                        ErrorResponse("Private profiles are not accessible from the web interface."),
+                                    )
+                                    return@put
                                 }
 
-                                val thumbnail = existingLink?.thumbnail ?: ""
+                                val thumbnail = targetLink.thumbnail
 
                                 var finalProfileId = request.profileId
                                 if (!request.profileName.isNullOrBlank()) {
@@ -740,10 +853,19 @@ open class LocalServerRepositoryImpl(
                                     return@put
                                 }
 
+                                val mergedEditTags = mutableListOf<TagData>()
+                                mergedEditTags.addAll(request.tags)
+                                request.tagNames?.forEach { name ->
+                                    if (name.isNotBlank()) {
+                                        mergedEditTags.add(TagData(0L, name.trim()))
+                                    }
+                                }
+                                val resolvedEditName = request.name.trim().ifBlank { request.link.trim() }
+
                                 deeprQueries.transaction {
                                     deeprQueries.updateDeeplink(
                                         request.link,
-                                        request.name,
+                                        resolvedEditName,
                                         request.notes,
                                         thumbnail,
                                         if (request.isFavourite) 1L else 0L,
@@ -752,9 +874,12 @@ open class LocalServerRepositoryImpl(
                                         id,
                                     )
                                     deeprQueries.deleteLinkRelations(id)
-                                    request.tags.forEach { tagData ->
+                                    mergedEditTags.forEach { tagData ->
                                         val isTagGlobal = tagData.isTagGlobal()
-                                        val pIds = tagData.resolveProfileIds()
+                                        val pIds =
+                                            tagData.resolveProfileIds().filter { pId ->
+                                                deeprQueries.getProfileById(pId).executeAsOneOrNull()?.isPrivate == 0L
+                                            }
                                         deeprQueries.insertTag(tagData.name, isPrivate, if (isTagGlobal) 1L else 0L)
                                         val tag =
                                             deeprQueries
@@ -829,7 +954,7 @@ open class LocalServerRepositoryImpl(
                             try {
                                 val profileIdParam = call.request.queryParameters["profileId"]
                                 val requestedProfileId = profileIdParam?.toLongOrNull()
-                                if (profileIdParam != null && (requestedProfileId == null || requestedProfileId <= 0)) {
+                                if (profileIdParam != null && (requestedProfileId == null || requestedProfileId < 0)) {
                                     call.respond(
                                         HttpStatusCode.BadRequest,
                                         ErrorResponse("Invalid profileId: $profileIdParam"),
@@ -837,15 +962,27 @@ open class LocalServerRepositoryImpl(
                                     return@get
                                 }
 
+                                val effectiveProfileId = requestedProfileId?.takeIf { it > 0 }
+                                if (effectiveProfileId != null) {
+                                    val profile = deeprQueries.getProfileById(effectiveProfileId).executeAsOneOrNull()
+                                    if (profile != null && profile.isPrivate == 1L) {
+                                        call.respond(
+                                            HttpStatusCode.Forbidden,
+                                            ErrorResponse("Private profiles are not accessible from the web interface."),
+                                        )
+                                        return@get
+                                    }
+                                }
+
                                 val isPrivate = 0L
                                 val allTags = deeprQueries.getAllTagsWithCount(isPrivate = isPrivate).executeAsList()
                                 val tagProfilesList = deeprQueries.getAllTagProfiles().executeAsList()
                                 val tagProfilesMap = tagProfilesList.groupBy({ it.tagId }, { it.profileId })
                                 val filteredTags =
-                                    if (requestedProfileId != null) {
+                                    if (effectiveProfileId != null) {
                                         allTags.filter { tag ->
                                             val pIds = tagProfilesMap[tag.id] ?: emptyList()
-                                            tag.isGlobal == 1L || pIds.contains(requestedProfileId)
+                                            tag.isGlobal == 1L || pIds.contains(effectiveProfileId)
                                         }
                                     } else {
                                         allTags
@@ -1010,6 +1147,7 @@ open class LocalServerRepositoryImpl(
                                         }
                                     }
                                 }
+                                notifyCalDavChanged()
 
                                 val updatedTag = deeprQueries.getTagById(id).executeAsOne()
                                 val actualProfiles = deeprQueries.getProfilesForTag(id).executeAsList()
@@ -1054,6 +1192,7 @@ open class LocalServerRepositoryImpl(
                                     deeprQueries.deleteTag(id)
                                     deeprQueries.deleteTagRelations(id)
                                 }
+                                notifyCalDavChanged()
                                 call.respond(HttpStatusCode.OK, SuccessResponse("Tag deleted successfully"))
                             } catch (e: Exception) {
                                 Log.e("LocalServer", "Error deleting tag", e)
@@ -1158,6 +1297,36 @@ open class LocalServerRepositoryImpl(
                             }
                         }
 
+                        post("/api/links/reset-count") {
+                            try {
+                                val id = call.request.queryParameters["id"]?.toLongOrNull()
+                                if (id != null) {
+                                    val targetLink = deeprQueries.getDeeprById(id).executeAsOneOrNull()
+                                    if (targetLink != null) {
+                                        val linkProfile = deeprQueries.getProfileById(targetLink.profileId).executeAsOneOrNull()
+                                        if (linkProfile != null && linkProfile.isPrivate == 1L) {
+                                            call.respond(
+                                                HttpStatusCode.Forbidden,
+                                                ErrorResponse("Private profiles are not accessible from the web interface."),
+                                            )
+                                            return@post
+                                        }
+                                    }
+                                    deeprQueries.resetOpenedCount(id)
+                                    notifyCalDavChanged()
+                                    call.respond(HttpStatusCode.OK, SuccessResponse("Count reset"))
+                                } else {
+                                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("Invalid link ID"))
+                                }
+                            } catch (e: Exception) {
+                                Log.e("LocalServer", "Error resetting count", e)
+                                call.respond(
+                                    HttpStatusCode.InternalServerError,
+                                    ErrorResponse("Error resetting count: ${e.message}"),
+                                )
+                            }
+                        }
+
                         get("/api/transfer/export") {
                             try {
                                 val secretParam = call.request.queryParameters["secret"]
@@ -1176,6 +1345,7 @@ open class LocalServerRepositoryImpl(
                                             colorTheme = it.colorTheme ?: "dynamic",
                                             priority = it.priority,
                                             isPrivate = it.isPrivate,
+                                            isArchived = it.isArchived,
                                         )
                                     }
 
@@ -1243,7 +1413,7 @@ open class LocalServerRepositoryImpl(
                                                 EndpointInfo(
                                                     method = "GET",
                                                     path = "/api/links",
-                                                    description = "Get all saved links. Optional query param: profileId (Long).",
+                                                    description = "Get saved links. Optional query params: profileId (Long), global=1.",
                                                 ),
                                                 EndpointInfo(
                                                     method = "POST",
@@ -1298,6 +1468,19 @@ open class LocalServerRepositoryImpl(
                                                         {
                                                           "name": "New Profile Name",
                                                           "priority": 5
+                                                        }
+                                                        """.trimIndent(),
+                                                ),
+                                                EndpointInfo(
+                                                    method = "PUT",
+                                                    path = "/api/profiles/{id}",
+                                                    description = "Update a profile's name, priority, or archive status.",
+                                                    bodyFormat =
+                                                        """
+                                                        {
+                                                          "name": "Updated Profile Name",
+                                                          "priority": 1,
+                                                          "isArchived": false
                                                         }
                                                         """.trimIndent(),
                                                 ),
@@ -1358,6 +1541,11 @@ open class LocalServerRepositoryImpl(
                                                     method = "POST",
                                                     path = "/api/links/toggle-favourite",
                                                     description = "Toggle favourite status for a link. Required query param: id (Long).",
+                                                ),
+                                                EndpointInfo(
+                                                    method = "POST",
+                                                    path = "/api/links/reset-count",
+                                                    description = "Reset opened count for a link. Required query param: id (Long).",
                                                 ),
                                                 EndpointInfo(
                                                     method = "GET",
@@ -1572,6 +1760,9 @@ open class LocalServerRepositoryImpl(
                     val newProfile = deeprQueries.getProfileByName(profile.name, profile.isPrivate).executeAsOneOrNull()
                     if (newProfile != null) {
                         profileIdMap[profile.id] = newProfile.id
+                        if (profile.isArchived == 1L) {
+                            deeprQueries.updateProfileArchived(1L, newProfile.id)
+                        }
                     }
                 }
             }
@@ -1771,6 +1962,8 @@ data class LinkResponse(
     val thumbnail: String,
     val isFavourite: Long,
     val targetApp: String = "",
+    val profileId: Long = 1L,
+    val profileName: String = "",
     val tags: List<String>,
 )
 
@@ -1841,6 +2034,8 @@ data class ProfileResponse(
     val id: Long,
     val name: String,
     val createdAt: String,
+    val priority: Long = 0L,
+    val isArchived: Long = 0L,
 )
 
 /**
@@ -1850,6 +2045,17 @@ data class ProfileResponse(
 data class AddProfileRequest(
     val name: String,
     val priority: Long? = null,
+    val isArchived: Boolean? = null,
+)
+
+/**
+ * Data class representing a request to update an existing profile.
+ */
+@Serializable
+data class UpdateProfileRequest(
+    val name: String? = null,
+    val priority: Long? = null,
+    val isArchived: Boolean? = null,
 )
 
 /**
@@ -1918,6 +2124,7 @@ data class ProfileData(
     val colorTheme: String,
     val priority: Long,
     val isPrivate: Long,
+    val isArchived: Long = 0L,
 )
 
 @Serializable

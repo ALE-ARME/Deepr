@@ -71,7 +71,7 @@
                 <p class="text-gray-600 text-lg mb-4">{{WEB_SUBTITLE}}</p>
 
                 <!-- Profile Selector -->
-                <div class="flex items-center justify-center gap-3">
+                <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
                     <label for="profileSelect" class="text-sm font-medium text-gray-700">{{WEB_PROFILE_LABEL}}</label>
                     <select
                         id="profileSelect"
@@ -79,6 +79,26 @@
                     >
                         <option value="1">Default</option>
                     </select>
+                    <button
+                        id="editProfileBtn"
+                        onclick="openEditProfileModal()"
+                        class="bg-gray-100 hover:bg-gray-200 text-gray-700 p-2 rounded-xl transition-all duration-200 transform hover:scale-105 flex items-center justify-center"
+                        title="Edit Current Profile"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                        </svg>
+                    </button>
+                    <button
+                        id="archiveProfileBtn"
+                        onclick="handleToggleArchiveProfile()"
+                        class="bg-amber-50 hover:bg-amber-100 text-amber-700 p-2 rounded-xl transition-all duration-200 transform hover:scale-105 flex items-center justify-center"
+                        title="Archive / Unarchive Current Profile"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"></path>
+                        </svg>
+                    </button>
                     <button
                         id="deleteProfileBtn"
                         onclick="handleDeleteProfile()"
@@ -112,21 +132,31 @@
                     </svg>
                     {{WEB_ADD_NEW_LINK}}</h2>
 
-                <form id="addLinkForm" class="space-y-4 sm:space-y-0 sm:flex sm:gap-4 sm:items-end">
-                    <div class="flex-1">
+                <form id="addLinkForm" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-end">
+                    <div>
                         <label for="linkUrl" class="block text-sm font-medium text-gray-700 mb-2">
                             {{WEB_LINK_URL}}
                         </label>
-                        <input
-                            type="url"
-                            id="linkUrl"
-                            placeholder="{{WEB_LINK_URL_PLACEHOLDER}}"
-                            required
-                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 text-gray-800"
-                        >
+                        <div class="flex gap-2">
+                            <input
+                                type="url"
+                                id="linkUrl"
+                                placeholder="{{WEB_LINK_URL_PLACEHOLDER}}"
+                                required
+                                class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 text-gray-800"
+                            >
+                            <button
+                                type="button"
+                                onclick="fetchLinkInfo('linkUrl', 'linkName')"
+                                class="px-3 py-3 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl text-xs font-medium whitespace-nowrap transition-all duration-200"
+                                title="Auto-fetch link title"
+                            >
+                                Fetch
+                            </button>
+                        </div>
                     </div>
 
-                    <div class="flex-1">
+                    <div>
                         <label for="linkName" class="block text-sm font-medium text-gray-700 mb-2">
                             {{WEB_LINK_NAME}}
                         </label>
@@ -134,12 +164,11 @@
                             type="text"
                             id="linkName"
                             placeholder="{{WEB_LINK_NAME_PLACEHOLDER}}"
-                            required
                             class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 text-gray-800"
                         >
                     </div>
 
-                    <div class="flex-1">
+                    <div>
                         <label for="linkNotes" class="block text-sm font-medium text-gray-700 mb-2">
                             {{WEB_NOTES_OPTIONAL}}
                         </label>
@@ -151,7 +180,7 @@
                         >
                     </div>
 
-                    <div class="flex-1">
+                    <div>
                         <label for="linkTags" class="block text-sm font-medium text-gray-700 mb-2">
                             {{WEB_TAGS_OPTIONAL}}
                         </label>
@@ -167,29 +196,39 @@
                         <div id="selectedTags" class="flex flex-wrap gap-2 mt-2"></div>
                     </div>
 
-                    <div class="flex-1">
+                    <div>
                         <label for="linkProfileName" class="block text-sm font-medium text-gray-700 mb-2">
-                            Custom Profile
+                            Custom Profile / Target App (Optional)
                         </label>
-                        <input
-                            type="text"
-                            id="linkProfileName"
-                            placeholder="Overrides profile select"
-                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 text-gray-800"
-                        >
-                        <label class="flex items-center mt-3 cursor-pointer text-sm font-medium text-gray-700">
-                            <input type="checkbox" id="linkFavourite" class="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500 mr-2">
-                            Add as Favourite
-                        </label>
+                        <div class="flex gap-2">
+                            <input
+                                type="text"
+                                id="linkProfileName"
+                                placeholder="Profile override"
+                                class="w-1/2 px-3 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 text-gray-800 text-sm"
+                            >
+                            <input
+                                type="text"
+                                id="linkTargetApp"
+                                placeholder="Target app pkg"
+                                class="w-1/2 px-3 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 text-gray-800 text-sm"
+                            >
+                        </div>
                     </div>
 
-                    <button
-                        type="submit"
-                        id="addBtn"
-                        class="w-full sm:w-auto bg-gradient-to-r from-primary-500 to-secondary-500 hover:from-primary-600 hover:to-secondary-600 text-white px-8 py-3 rounded-xl font-semibold transition-all duration-200 transform hover:scale-105 hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-primary-300"
-                    >
-                        {{WEB_ADD_LINK_BUTTON}}
-                    </button>
+                    <div class="flex items-center justify-between gap-3">
+                        <label class="flex items-center cursor-pointer text-sm font-medium text-gray-700">
+                            <input type="checkbox" id="linkFavourite" class="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500 mr-2">
+                            Favourite
+                        </label>
+                        <button
+                            type="submit"
+                            id="addBtn"
+                            class="flex-1 bg-gradient-to-r from-primary-500 to-secondary-500 hover:from-primary-600 hover:to-secondary-600 text-white px-6 py-3 rounded-xl font-semibold transition-all duration-200 transform hover:scale-105 hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-primary-300"
+                        >
+                            {{WEB_ADD_LINK_BUTTON}}
+                        </button>
+                    </div>
                 </form>
             </div>
         </section>
@@ -248,8 +287,18 @@
                                 id="tagFilter"
                                 class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 text-gray-800 bg-white"
                             >
-                                <option value="">All Tags</option>
+                                <option value="">{{WEB_ALL_TAGS}}</option>
                             </select>
+                            <button
+                                id="renameTagBtn"
+                                onclick="handleRenameTag()"
+                                class="hidden bg-gray-100 hover:bg-gray-200 text-gray-700 p-3 rounded-xl transition-all duration-200 transform hover:scale-105 flex items-center justify-center"
+                                title="Rename Selected Tag"
+                            >
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                                </svg>
+                            </button>
                             <button
                                 id="deleteTagBtn"
                                 onclick="handleDeleteTag()"
@@ -261,6 +310,20 @@
                                 </svg>
                             </button>
                         </div>
+
+                        <!-- Favourite Filter Toggle -->
+                        <button
+                            id="favFilterBtn"
+                            type="button"
+                            onclick="toggleFavouriteFilter()"
+                            class="px-4 py-3 bg-gray-100 hover:bg-yellow-50 text-gray-600 rounded-xl transition-all duration-200 flex items-center gap-2 font-medium text-sm"
+                            title="Show Favourites Only"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+                            </svg>
+                            Favourites
+                        </button>
 
                         <!-- Sort Controls -->
                         <div class="flex gap-2">
@@ -370,10 +433,63 @@
         </div>
     </div>
 
+    <!-- Edit Profile Modal -->
+    <div id="editProfileModal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black bg-opacity-50" onclick="closeEditProfileModal()"></div>
+        <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md">
+            <h3 class="text-xl font-semibold text-gray-800 mb-4">Edit Profile</h3>
+            <form id="editProfileForm" class="space-y-4">
+                <input type="hidden" id="editProfileId">
+                <div>
+                    <label for="editProfileName" class="block text-sm font-medium text-gray-700 mb-2">
+                        {{WEB_PROFILE_NAME_LABEL}}
+                    </label>
+                    <input
+                        type="text"
+                        id="editProfileName"
+                        required
+                        class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 text-gray-800"
+                    >
+                </div>
+                <div>
+                    <label for="editProfilePriority" class="block text-sm font-medium text-gray-700 mb-2">
+                        Profile Order / Priority
+                    </label>
+                    <input
+                        type="number"
+                        id="editProfilePriority"
+                        min="0"
+                        class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 text-gray-800"
+                    >
+                </div>
+                <label class="flex items-center cursor-pointer text-sm font-medium text-gray-700">
+                    <input type="checkbox" id="editProfileArchived" class="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500 mr-2">
+                    Archived Profile
+                </label>
+                <div class="flex gap-3 justify-end pt-2">
+                    <button
+                        type="button"
+                        onclick="closeEditProfileModal()"
+                        class="px-6 py-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-xl transition-all duration-200"
+                    >
+                        {{WEB_CANCEL}}
+                    </button>
+                    <button
+                        type="submit"
+                        id="saveEditProfileBtn"
+                        class="bg-gradient-to-r from-primary-500 to-secondary-500 hover:from-primary-600 hover:to-secondary-600 text-white px-6 py-2 rounded-xl font-semibold transition-all duration-200 transform hover:scale-105"
+                    >
+                        Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Edit Link Modal -->
     <div id="editLinkModal" class="fixed inset-0 z-50 hidden">
         <div class="absolute inset-0 bg-black bg-opacity-50" onclick="closeEditLinkModal()"></div>
-        <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white rounded-2xl shadow-2xl p-6 w-full max-w-lg">
+        <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white rounded-2xl shadow-2xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
             <h3 class="text-xl font-semibold text-gray-800 mb-4">Edit Link</h3>
             <form id="editLinkForm" class="space-y-4">
                 <input type="hidden" id="editLinkId">
@@ -381,12 +497,22 @@
                     <label for="editLinkUrl" class="block text-sm font-medium text-gray-700 mb-2">
                         Link URL
                     </label>
-                    <input
-                        type="url"
-                        id="editLinkUrl"
-                        required
-                        class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 text-gray-800"
-                    >
+                    <div class="flex gap-2">
+                        <input
+                            type="url"
+                            id="editLinkUrl"
+                            required
+                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 text-gray-800"
+                        >
+                        <button
+                            type="button"
+                            onclick="fetchLinkInfo('editLinkUrl', 'editLinkName')"
+                            class="px-3 py-3 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl text-xs font-medium whitespace-nowrap transition-all duration-200"
+                            title="Auto-fetch link title"
+                        >
+                            Fetch
+                        </button>
+                    </div>
                 </div>
                 <div>
                     <label for="editLinkName" class="block text-sm font-medium text-gray-700 mb-2">
@@ -408,6 +534,28 @@
                         class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 text-gray-800"
                     >
                 </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="editLinkProfile" class="block text-sm font-medium text-gray-700 mb-2">
+                            Profile
+                        </label>
+                        <select
+                            id="editLinkProfile"
+                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 text-gray-800 bg-white"
+                        ></select>
+                    </div>
+                    <div>
+                        <label for="editLinkTargetApp" class="block text-sm font-medium text-gray-700 mb-2">
+                            Target App (Optional)
+                        </label>
+                        <input
+                            type="text"
+                            id="editLinkTargetApp"
+                            placeholder="Package name"
+                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 text-gray-800"
+                        >
+                    </div>
+                </div>
                 <div>
                     <label for="editLinkTags" class="block text-sm font-medium text-gray-700 mb-2">
                         Tags (Optional)
@@ -422,6 +570,19 @@
                         <div id="editTagSuggestions" class="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg hidden max-h-40 overflow-y-auto"></div>
                     </div>
                     <div id="editSelectedTags" class="flex flex-wrap gap-2 mt-2"></div>
+                </div>
+                <div class="flex items-center justify-between">
+                    <label class="flex items-center cursor-pointer text-sm font-medium text-gray-700">
+                        <input type="checkbox" id="editLinkFavourite" class="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500 mr-2">
+                        Favourite
+                    </label>
+                    <button
+                        type="button"
+                        onclick="handleResetCount()"
+                        class="text-xs text-gray-500 hover:text-red-600 underline"
+                    >
+                        Reset open count
+                    </button>
                 </div>
                 <div class="flex gap-3 justify-end pt-4 border-t border-gray-100">
                     <button
@@ -538,12 +699,13 @@
             }
         }
 
-        // Global variables to store all {{WEB_OPENS}} and available tags
+        // Global variables to store links and available tags
         let allLinks = [];
         let availableTags = []; // Now contains {id, name, count} objects
         let selectedTags = []; // Now contains {id, name} objects
-        let profiles = []; // Contains {id, name, createdAt} objects
-        let selectedProfileId = 1; // Default profile
+        let profiles = []; // Contains {id, name, createdAt, priority, isArchived} objects
+        let selectedProfileId = 1; // 0 means All Profiles (non-private)
+        let favouritesOnly = false;
 
         // Toast notification system
         function showToast(message, type = 'success') {
@@ -585,7 +747,8 @@
         // Load available tags from API
         async function loadAvailableTags() {
             try {
-                const response = await fetch(`/api/tags?profileId=${selectedProfileId}`);
+                const url = selectedProfileId === 0 ? '/api/tags' : `/api/tags?profileId=${selectedProfileId}`;
+                const response = await fetch(url);
                 const tags = await response.json();
                 if (!response.ok) {
                     throw new Error(tags.error || 'Failed to load tags');
@@ -606,34 +769,215 @@
                     throw new Error(data.error || 'Failed to load profiles');
                 }
                 profiles = data;
+                if (selectedProfileId !== 0 && !profiles.some(p => p.id === selectedProfileId)) {
+                    const firstActive = profiles.find(p => p.isArchived === 0) || profiles[0];
+                    selectedProfileId = firstActive ? firstActive.id : 0;
+                }
                 populateProfileSelect();
+                updateProfileActionButtons();
             } catch (error) {
                 console.error('{{WEB_STATUS_ERROR}} loading profiles:', error);
                 profiles = [];
             }
         }
 
-        // Populate profile dropdown
+        // Populate profile dropdown (Active vs Archived + All Profiles)
         function populateProfileSelect() {
             const profileSelect = document.getElementById('profileSelect');
             if (!Array.isArray(profiles) || profiles.length === 0) {
                 profileSelect.innerHTML = '<option value="1">Default</option>';
                 return;
             }
-            profileSelect.innerHTML = profiles.map(profile => `
-                <option value="${profile.id}" ${profile.id === selectedProfileId ? 'selected' : ''}>
-                    ${escapeHtml(profile.name)}
-                </option>
-            `).join('');
+            const activeProfiles = profiles.filter(p => !p.isArchived);
+            const archivedProfiles = profiles.filter(p => p.isArchived);
+            let html = `<option value="0" ${selectedProfileId === 0 ? 'selected' : ''}>All Profiles</option>`;
+            if (activeProfiles.length > 0) {
+                html += `<optgroup label="Active Profiles">` + activeProfiles.map(profile => `
+                    <option value="${profile.id}" ${profile.id === selectedProfileId ? 'selected' : ''}>
+                        ${escapeHtml(profile.name)}
+                    </option>
+                `).join('') + `</optgroup>`;
+            }
+            if (archivedProfiles.length > 0) {
+                html += `<optgroup label="Archived Profiles">` + archivedProfiles.map(profile => `
+                    <option value="${profile.id}" ${profile.id === selectedProfileId ? 'selected' : ''}>
+                        [Archived] ${escapeHtml(profile.name)}
+                    </option>
+                `).join('') + `</optgroup>`;
+            }
+            profileSelect.innerHTML = html;
+            updateProfileActionButtons();
+        }
+
+        function updateProfileActionButtons() {
+            const isAll = selectedProfileId === 0;
+            const currentProfile = profiles.find(p => p.id === selectedProfileId);
+            const editBtn = document.getElementById('editProfileBtn');
+            const archiveBtn = document.getElementById('archiveProfileBtn');
+            const deleteBtn = document.getElementById('deleteProfileBtn');
+            if (editBtn) editBtn.disabled = isAll || !currentProfile;
+            if (deleteBtn) deleteBtn.disabled = isAll || !currentProfile || profiles.length <= 1;
+            if (archiveBtn) {
+                archiveBtn.disabled = isAll || !currentProfile;
+                archiveBtn.title = currentProfile && currentProfile.isArchived
+                    ? 'Remove from Archive'
+                    : 'Archive Current Profile';
+            }
+            [editBtn, archiveBtn, deleteBtn].forEach(btn => {
+                if (!btn) return;
+                if (btn.disabled) {
+                    btn.classList.add('opacity-40', 'cursor-not-allowed');
+                } else {
+                    btn.classList.remove('opacity-40', 'cursor-not-allowed');
+                }
+            });
         }
 
         // Handle profile selection change
         function onProfileChange() {
             const profileSelect = document.getElementById('profileSelect');
             selectedProfileId = parseInt(profileSelect.value, 10);
+            updateProfileActionButtons();
             loadLinks();
             loadAvailableTags();
-            showToast(`{{WEB_MSG_SWITCHED}}${profiles.find(p => p.id === selectedProfileId)?.name || `{{WEB_UNKNOWN}}`}`, 'info');
+            const label = selectedProfileId === 0
+                ? 'All Profiles'
+                : (profiles.find(p => p.id === selectedProfileId)?.name || `{{WEB_UNKNOWN}}`);
+            showToast(`{{WEB_MSG_SWITCHED}}${label}`, 'info');
+        }
+
+        function openEditProfileModal() {
+            const profile = profiles.find(p => p.id === selectedProfileId);
+            if (!profile) return;
+            document.getElementById('editProfileId').value = profile.id;
+            document.getElementById('editProfileName').value = profile.name;
+            document.getElementById('editProfilePriority').value = profile.priority ?? 0;
+            document.getElementById('editProfileArchived').checked = !!profile.isArchived;
+            document.getElementById('editProfileModal').classList.remove('hidden');
+            document.getElementById('editProfileName').focus();
+        }
+
+        function closeEditProfileModal() {
+            document.getElementById('editProfileModal').classList.add('hidden');
+        }
+
+        async function saveEditProfile(event) {
+            event.preventDefault();
+            const id = parseInt(document.getElementById('editProfileId').value, 10);
+            const name = document.getElementById('editProfileName').value.trim();
+            const priorityVal = document.getElementById('editProfilePriority').value;
+            const priority = priorityVal !== '' ? parseInt(priorityVal, 10) : null;
+            const isArchived = document.getElementById('editProfileArchived').checked;
+            if (!name) {
+                showToast('Profile name cannot be blank', 'error');
+                return;
+            }
+            const btn = document.getElementById('saveEditProfileBtn');
+            btn.disabled = true;
+            try {
+                const payload = { name, isArchived };
+                if (priority !== null && !Number.isNaN(priority)) {
+                    payload.priority = priority;
+                }
+                const response = await fetch(`/api/profiles/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    throw new Error(data.error || 'Failed to update profile');
+                }
+                closeEditProfileModal();
+                await loadProfiles();
+                loadLinks();
+                showToast(`Profile "${name}" updated!`, 'success');
+            } catch (error) {
+                showToast(error.message || 'Failed to update profile', 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function handleToggleArchiveProfile() {
+            const profile = profiles.find(p => p.id === selectedProfileId);
+            if (!profile) return;
+            const nextArchived = !profile.isArchived;
+            if (nextArchived && profiles.filter(p => !p.isArchived).length <= 1) {
+                showToast('Cannot archive the last remaining active profile.', 'error');
+                return;
+            }
+            try {
+                const response = await fetch(`/api/profiles/${profile.id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ isArchived: nextArchived })
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    throw new Error(data.error || 'Failed to update archive status');
+                }
+                await loadProfiles();
+                loadLinks();
+                showToast(
+                    nextArchived
+                        ? `Profile "${profile.name}" archived`
+                        : `Profile "${profile.name}" removed from archive`,
+                    'success'
+                );
+            } catch (error) {
+                showToast(error.message || 'Failed to update archive status', 'error');
+            }
+        }
+
+        async function fetchLinkInfo(urlInputId, nameInputId) {
+            const urlEl = document.getElementById(urlInputId);
+            const nameEl = document.getElementById(nameInputId);
+            const url = urlEl ? urlEl.value.trim() : '';
+            if (!url) {
+                showToast('Enter a URL first', 'error');
+                return;
+            }
+            try {
+                const response = await fetch(`/api/link-info?url=${encodeURIComponent(url)}`);
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.error || 'Failed to fetch link info');
+                }
+                if (data.title && nameEl) {
+                    nameEl.value = data.title;
+                    showToast('Fetched title!', 'success');
+                } else {
+                    showToast('No title found for URL', 'info');
+                }
+            } catch (error) {
+                showToast(error.message || 'Could not fetch link title', 'error');
+            }
+        }
+
+        function toggleFavouriteFilter() {
+            favouritesOnly = !favouritesOnly;
+            const btn = document.getElementById('favFilterBtn');
+            if (btn) {
+                if (favouritesOnly) {
+                    btn.classList.remove('bg-gray-100', 'text-gray-600');
+                    btn.classList.add('bg-yellow-100', 'text-yellow-700');
+                } else {
+                    btn.classList.add('bg-gray-100', 'text-gray-600');
+                    btn.classList.remove('bg-yellow-100', 'text-yellow-700');
+                }
+            }
+            filterAndDisplayLinks();
+        }
+
+        function copyLinkUrl(url) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(url).then(() => {
+                    showToast('Link copied to clipboard!', 'success');
+                }).catch(() => showToast('Copy failed', 'error'));
+            } else {
+                showToast('Clipboard not available on HTTP', 'info');
+            }
         }
 
         // Open add profile modal
@@ -790,7 +1134,7 @@
                 suggestions.innerHTML = filteredTags.map(tagObj => `
                     <div data-tag-option class="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer border-b flex justify-between items-center" data-tag-value="${escapeAttr(tagObj.name)}">
                         <span>${escapeHtml(tagObj.name)}</span>
-                        <span class="text-xs text-gray-500">${tagObj.count} {{WEB_OPENS}}</span>
+                        <span class="text-xs text-gray-500">${tagObj.count} links</span>
                     </div>
                 `).join('') + (inputValue && !filteredTags.some(t => t.name.toLowerCase() === inputValue) ? `
                     <div data-tag-option class="px-4 py-2 text-sm text-gray-600 hover:bg-gray-50 cursor-pointer" data-tag-value="${escapeAttr(typedValue)}">
@@ -856,12 +1200,17 @@
             const linkCount = document.getElementById('linkCount');
 
             // Apply filters
+            const searchTerm = searchInput.value.toLowerCase().trim();
             const filteredLinks = allLinks.filter(link => {
-                const searchTerm = searchInput.value.toLowerCase();
-                const matchesSearch = link.name.toLowerCase().includes(searchTerm) ||
-                                    link.link.toLowerCase().includes(searchTerm);
+                const matchesSearch = !searchTerm ||
+                    (link.name || '').toLowerCase().includes(searchTerm) ||
+                    (link.link || '').toLowerCase().includes(searchTerm) ||
+                    (link.notes || '').toLowerCase().includes(searchTerm) ||
+                    (link.profileName || '').toLowerCase().includes(searchTerm) ||
+                    (link.tags || []).some(t => t.toLowerCase().includes(searchTerm));
                 const matchesTag = tagFilter.value === '' || link.tags.includes(tagFilter.value);
-                return matchesSearch && matchesTag;
+                const matchesFav = !favouritesOnly || !!link.isFavourite;
+                return matchesSearch && matchesTag && matchesFav;
             });
 
             // Apply sorting
@@ -890,10 +1239,10 @@
                             </svg>
                         </div>
                         <h3 class="text-xl font-semibold text-gray-700 mb-2">
-                            ${isEmpty ? `No {{WEB_OPENS}} yet!` : `No matching {{WEB_OPENS}} found!`}
+                            ${isEmpty ? `{{WEB_NO_LINKS}}` : `{{WEB_NO_MATCHING}}`}
                         </h3>
                         <p class="text-gray-500 text-center">
-                            ${isEmpty ? 'Add your first link using the form above to get started.' : 'Try adjusting your search terms or filters.'}
+                            ${isEmpty ? `{{WEB_NO_LINKS_DESCRIPTION}}` : `{{WEB_NO_MATCHING_DESCRIPTION}}`}
                         </p>
                     </div>
                 `;
@@ -934,13 +1283,17 @@
                                     </div>
                                 ` : ''}
 
-                                <div class="flex items-center justify-between text-xs text-gray-500 mb-4">
+                                <div class="flex items-center justify-between text-xs text-gray-500 mb-4 gap-2 flex-wrap">
                                     <span class="flex items-center">
                                         <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                                         </svg>
                                         ${new Date(link.createdAt).toLocaleDateString()}
                                     </span>
+                                    <div class="flex items-center gap-1 flex-wrap">
+                                        ${link.profileName ? `<span class="bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full text-xs font-medium">${escapeHtml(link.profileName)}</span>` : ''}
+                                        ${link.targetApp ? `<span class="bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full text-xs font-medium">${escapeHtml(link.targetApp)}</span>` : ''}
+                                    </div>
                                 </div>
 
                                 ${link.tags.length > 0 ? `
@@ -966,6 +1319,15 @@
                                         </svg>
                                         {{WEB_OPEN_LINK}}
                                     </a>
+                                    <button
+                                       type="button"
+                                       onclick="copyLinkUrl('${escapeAttr(link.link)}')"
+                                       class="bg-gray-100 hover:bg-gray-200 text-gray-700 p-2 rounded-lg text-sm font-medium transition-all duration-200 transform hover:scale-105 flex items-center justify-center"
+                                       title="Copy URL">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                        </svg>
+                                    </button>
                                     <button
                                        onclick="openEditLinkModal(${link.id})"
                                        class="bg-gray-100 hover:bg-gray-200 text-gray-700 p-2 rounded-lg text-sm font-medium transition-all duration-200 transform hover:scale-105 flex items-center justify-center"
@@ -1046,6 +1408,12 @@
             document.getElementById('tagFilter').value = '';
             document.getElementById('sortBy').value = 'createdAt';
             document.getElementById('sortOrder').dataset.order = 'desc';
+            favouritesOnly = false;
+            const favBtn = document.getElementById('favFilterBtn');
+            if (favBtn) {
+                favBtn.classList.add('bg-gray-100', 'text-gray-600');
+                favBtn.classList.remove('bg-yellow-100', 'text-yellow-700');
+            }
             updateSortOrderIcon();
             updateClearSearchButton();
             filterAndDisplayLinks();
@@ -1095,7 +1463,8 @@
 
         async function loadLinks() {
             try {
-                const response = await fetch(`/api/links?profileId=${selectedProfileId}`);
+                const url = selectedProfileId === 0 ? '/api/links?global=1' : `/api/links?profileId=${selectedProfileId}`;
+                const response = await fetch(url);
                 const links = await response.json();
 
                 allLinks = links;
@@ -1129,6 +1498,7 @@
             const notesInput = document.getElementById('linkNotes');
             const tagsInput = document.getElementById('linkTags');
             const profileNameInput = document.getElementById('linkProfileName');
+            const targetAppInput = document.getElementById('linkTargetApp');
             const isFavouriteInput = document.getElementById('linkFavourite');
             const button = document.getElementById('addBtn');
 
@@ -1143,12 +1513,16 @@
             button.disabled = true;
 
             try {
+                const defaultTargetProfileId = selectedProfileId === 0
+                    ? (profiles.find(p => !p.isArchived)?.id || profiles[0]?.id || 1)
+                    : selectedProfileId;
                 const payload = {
                     link: urlInput.value,
                     name: nameInput.value,
                     notes: notesInput.value,
                     tags: selectedTags,
-                    profileId: selectedProfileId,
+                    profileId: defaultTargetProfileId,
+                    targetApp: targetAppInput ? targetAppInput.value.trim() : '',
                     isFavourite: isFavouriteInput.checked
                 };
                 if (profileNameInput.value.trim()) {
@@ -1169,9 +1543,11 @@
                     notesInput.value = '';
                     tagsInput.value = '';
                     profileNameInput.value = '';
+                    if (targetAppInput) targetAppInput.value = '';
                     isFavouriteInput.checked = false;
                     selectedTags = [];
                     updateSelectedTagsDisplay();
+                    await loadProfiles();
                     loadLinks();
                     loadAvailableTags();
 
@@ -1226,7 +1602,19 @@
             document.getElementById('editLinkUrl').value = link.link;
             document.getElementById('editLinkName').value = link.name;
             document.getElementById('editLinkNotes').value = link.notes || '';
+            document.getElementById('editLinkTargetApp').value = link.targetApp || '';
+            document.getElementById('editLinkFavourite').checked = !!link.isFavourite;
             document.getElementById('editLinkTags').value = '';
+
+            const editProfileSelect = document.getElementById('editLinkProfile');
+            if (editProfileSelect) {
+                const targetProfileId = link.profileId || selectedProfileId;
+                editProfileSelect.innerHTML = profiles.map(p => `
+                    <option value="${p.id}" ${p.id === targetProfileId ? 'selected' : ''}>
+                        ${p.isArchived ? '[Archived] ' : ''}${escapeHtml(p.name)}
+                    </option>
+                `).join('');
+            }
             
             editSelectedTags = link.tags.map(tagName => {
                 const existing = availableTags.find(t => t.name === tagName);
@@ -1300,7 +1688,7 @@
 
             if (filteredTags.length === 0) {
                 suggestions.innerHTML = `
-                    <div class="px-4 py-2 text-sm text-gray-600 hover:bg-gray-50 cursor-pointer border-b" onclick="addEditSelectedTag('${escapeHtml(inputValue)}')">
+                    <div data-edit-tag-option class="px-4 py-2 text-sm text-gray-600 hover:bg-gray-50 cursor-pointer border-b" data-tag-value="${escapeAttr(inputValue)}">
                         <svg class="w-4 h-4 inline mr-2 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
                         </svg>
@@ -1309,12 +1697,12 @@
                 `;
             } else {
                 suggestions.innerHTML = filteredTags.map(tagObj => `
-                    <div class="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer border-b flex justify-between items-center" onclick="addEditSelectedTag('${escapeHtml(tagObj.name)}')">
+                    <div data-edit-tag-option class="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer border-b flex justify-between items-center" data-tag-value="${escapeAttr(tagObj.name)}">
                         <span>${escapeHtml(tagObj.name)}</span>
                         <span class="text-xs text-gray-500">${tagObj.count} links</span>
                     </div>
                 `).join('') + (inputValue && !filteredTags.some(t => t.name.toLowerCase() === inputValue) ? `
-                    <div class="px-4 py-2 text-sm text-gray-600 hover:bg-gray-50 cursor-pointer" onclick="addEditSelectedTag('${escapeHtml(inputValue)}')">
+                    <div data-edit-tag-option class="px-4 py-2 text-sm text-gray-600 hover:bg-gray-50 cursor-pointer" data-tag-value="${escapeAttr(inputValue)}">
                         <svg class="w-4 h-4 inline mr-2 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
                         </svg>
@@ -1333,10 +1721,21 @@
         async function saveEditLink(event) {
             event.preventDefault();
 
+            const editTagInput = document.getElementById('editLinkTags');
+            if (editTagInput && editTagInput.value.trim()) {
+                editTagInput.value.split(',').forEach(t => {
+                    const clean = t.trim();
+                    if (clean) addEditSelectedTag(clean);
+                });
+            }
+
             const id = document.getElementById('editLinkId').value;
             const urlInput = document.getElementById('editLinkUrl');
             const nameInput = document.getElementById('editLinkName');
             const notesInput = document.getElementById('editLinkNotes');
+            const profileInput = document.getElementById('editLinkProfile');
+            const targetAppInput = document.getElementById('editLinkTargetApp');
+            const favouriteInput = document.getElementById('editLinkFavourite');
             const button = document.getElementById('saveEditBtn');
 
             const originalText = button.textContent;
@@ -1350,6 +1749,7 @@
             button.disabled = true;
 
             try {
+                const targetProfileId = profileInput ? parseInt(profileInput.value, 10) : selectedProfileId;
                 const response = await fetch(`/api/links/${id}`, {
                     method: 'PUT',
                     headers: {
@@ -1360,7 +1760,9 @@
                         name: nameInput.value,
                         notes: notesInput.value,
                         tags: editSelectedTags,
-                        profileId: selectedProfileId
+                        profileId: targetProfileId,
+                        targetApp: targetAppInput ? targetAppInput.value.trim() : '',
+                        isFavourite: favouriteInput ? favouriteInput.checked : false
                     })
                 });
 
@@ -1378,6 +1780,19 @@
             } finally {
                 button.textContent = originalText;
                 button.disabled = false;
+            }
+        }
+
+        async function handleResetCount() {
+            const id = document.getElementById('editLinkId').value;
+            if (!id) return;
+            try {
+                const response = await fetch(`/api/links/reset-count?id=${id}`, { method: 'POST' });
+                if (!response.ok) throw new Error('Failed to reset count');
+                loadLinks();
+                showToast('Open count reset!', 'success');
+            } catch (error) {
+                showToast('Failed to reset open count', 'error');
             }
         }
 
@@ -1470,14 +1885,46 @@
             }
         }
 
+        async function handleRenameTag() {
+            const tagName = document.getElementById('tagFilter').value;
+            if (!tagName) return;
+
+            const tagObj = availableTags.find(t => t.name === tagName);
+            if (!tagObj) return;
+
+            const newName = prompt(`Rename tag "${tagName}" to:`, tagName);
+            if (!newName || !newName.trim() || newName.trim() === tagName) return;
+
+            try {
+                const response = await fetch(`/api/tags/${tagObj.id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: newName.trim() })
+                });
+                if (!response.ok) throw new Error('Failed to rename tag');
+                showToast(`Tag renamed to "${newName.trim()}"!`, 'success');
+                await loadAvailableTags();
+                await loadLinks();
+                document.getElementById('tagFilter').value = newName.trim();
+                updateTagFilterButtonVisibility();
+                filterAndDisplayLinks();
+            } catch (error) {
+                showToast('Failed to rename tag', 'error');
+            }
+        }
+
         function updateTagFilterButtonVisibility() {
             const tagFilter = document.getElementById('tagFilter');
             const deleteTagBtn = document.getElementById('deleteTagBtn');
+            const renameTagBtn = document.getElementById('renameTagBtn');
             if (tagFilter.value) {
                 deleteTagBtn.classList.remove('hidden');
+                if (renameTagBtn) renameTagBtn.classList.remove('hidden');
             } else {
                 deleteTagBtn.classList.add('hidden');
+                if (renameTagBtn) renameTagBtn.classList.add('hidden');
             }
+        }
         // Escapes text for use inside a double-quoted HTML attribute
         function escapeAttr(text) {
             return escapeHtml(text).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -1600,9 +2047,17 @@
                 }
             });
 
+            document.getElementById('editTagSuggestions').addEventListener('click', function(e) {
+                const option = e.target.closest('[data-edit-tag-option]');
+                if (option) {
+                    addEditSelectedTag(option.dataset.tagValue);
+                }
+            });
+
             // Forms and refresh
             document.getElementById('addLinkForm').addEventListener('submit', addLink);
             document.getElementById('editLinkForm').addEventListener('submit', saveEditLink);
+            document.getElementById('editProfileForm').addEventListener('submit', saveEditProfile);
             document.getElementById('refreshBtn').addEventListener('click', loadLinks);
 
             // Login Form submission
